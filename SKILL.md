@@ -18,8 +18,12 @@ description: >-
 - 有生图工具：可出首帧效果图；
 - 有图生视频工具（支持首尾帧锚定+人声口型，如 Muse 视频生成，
   或用户自备的外部视频服务/API）：才能出各段口播并合成成片；
-- 只有 Codex 原生：只能做到安装、首帧（若有生图工具）、分镜与质检脚本，
-  **出不了口播成片**，要如实告诉用户缺视频生成工具，不冒充、不硬凑。
+- Codex 原生没有视频模型：用本仓 `scripts/video_gen.py` 接外部视频工具
+  （fal.ai 口播模型 Kling Avatar 等，或 `WAVE_VIDEO_CMD` 通用命令），
+  接入步骤见 [references/video-tools.md](./references/video-tools.md)。
+  先跑 `video_gen.py check` 看哪条路线已配置；都没配置时如实告诉用户
+  缺视频工具并给出接入步骤，不冒充成片、不硬凑。fal 按秒收费，
+  生成前报预估秒数、用户确认后才加 `--yes`。
 质检脚本只需 python3（3.9+）+ ffmpeg/ffprobe，零第三方依赖。
 
 ## 铁律（实测教训）
@@ -67,6 +71,12 @@ description: >-
 [references/prompt-template.md](./references/prompt-template.md)，
 声音锁定见 [references/voice-and-style-guide.md](./references/voice-and-style-guide.md)。
 逐段生成为默认：一段质检完发用户试听，确认再下一段；用户明说全部生成才连跑。
+宿主无视频工具时走适配脚本（图+说话音频→对口型视频，音频可 `--tts edge` 合成）：
+```bash
+python3 <skill_dir>/scripts/video_gen.py check
+python3 <skill_dir>/scripts/video_gen.py generate --image <run>/master_frame.jpg \
+  --audio <run>/speech.mp3 --output <run>/shots/01/raw.mp4 --yes
+```
 
 ### 5. 质检
 ```bash

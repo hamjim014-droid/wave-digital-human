@@ -10,12 +10,13 @@ Wave 数字分身口播 Skill：多张真人照片锁脸，先出工作室首帧
 
 | 宿主能力 | 能做到哪一步 |
 |---|---|
-| 只有 Codex（原生） | ✅ 装 Skill、读流程、跑质检脚本；有生图工具时可出首帧效果图。❌ Codex 原生没有图生视频/口播视频生成，出不了口播成片 |
-| Codex + 外部图生视频服务/API | ✅ 首帧在 Codex 出，视频段用外部服务（需自备账号/API key，支持首尾帧锚定 + 人声口型）生成，再回本脚本质检合成 |
+| 只有 Codex（原生） | ✅ 装 Skill、读流程、跑质检脚本；有生图工具时可出首帧效果图。❌ Codex 原生没有图生视频/口播模型，出不了成片 |
+| Codex + 本仓视频适配脚本 | ✅ `scripts/video_gen.py` 接 fal.ai 口播模型（Kling Avatar 等，图+音频→对口型视频）或任意本地视频 CLI；需自备 fal 账号/API key 并充值，按秒付费 |
 | Muse 等带视频生成的宿主 | ✅ 全流程：首帧确认 → 分段口播 → 质检 → 合成 |
 
-所以：**别人 clone 到 Codex 能直接跑通的是安装、首帧和质检脚本；
-口播成片那一步必须另有视频生成工具**，Skill 里没有内置、也不会替你开通。
+视频工具就是那个吃首帧图+说话音频、输出对口型视频的模型，接入方法见
+[references/video-tools.md](references/video-tools.md)：注册 fal 拿 key →
+`export FAL_KEY=...` → `video_gen.py check` → 台词经 TTS 变音频 → 生成 → 质检合成。
 
 ## 安装（Codex）
 
@@ -64,7 +65,8 @@ python3 scripts/wave_tools.py validate-storyboard \
 ## 目录
 
 - `SKILL.md` 流程与铁律（Codex/Muse 都读这个）
-- `references/` 提示词模板、声音锁定与语速
+- `references/` 提示词模板、声音锁定与语速、视频工具接入
+- `scripts/video_gen.py` 视频生成适配：fal 口播模型 / 通用命令 / edge-tts 合成音频（零第三方依赖）
 - `scripts/wave_tools.py` 分镜校验 / 单段质检 / 接缝检查 / 合成（零第三方依赖）
 - `examples/` 可直接跑通校验的台词 + 分镜示例
 
