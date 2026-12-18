@@ -1,0 +1,8 @@
+name: "wave-digital-human"
+title: "Wave 数字分身口播"
+description: "多图锁脸先出工作室首帧确认，再分段生成单人口播：逐字校验、抽帧与对称质检、接缝检查与合成。"
+category: "Media"
+include_in_prompt: true
+skill_improvement:
+  managed: true
+  status: active
