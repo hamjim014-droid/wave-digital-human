@@ -1,0 +1,16 @@
+{
+  "mode": "wave-video",
+  "model": "<实际视频模型>",
+  "aspect_ratio": "9:16",
+  "stance": "坐",
+  "shots": [
+    {
+      "index": 1,
+      "dialogue": "大家好，我是wave的数字分身，蓝V互关，爱你们哟。",
+      "duration_sec": 6,
+      "stance": "坐",
+      "continuity": "开篇",
+      "end_frame": "回到首帧同画面"
+    }
+  ]
+}

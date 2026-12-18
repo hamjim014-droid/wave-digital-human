@@ -59,7 +59,8 @@ def trailing_silence(path, dur):
                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     starts = [float(x) for x in re.findall(r"silence_start:\s*([\d.]+)", p.stderr)]
     ends = [float(x) for x in re.findall(r"silence_end:\s*([\d.]+)", p.stderr)]
-    if starts and (not ends or starts[-1] > ends[-1]):
+    # Trailing silence: last silence runs to (or past, AAC priming) end of file.
+    if starts and (not ends or ends[-1] >= dur - 0.05):
         return round(max(0.0, dur - starts[-1]),3)
     return 0.0
 
@@ -67,7 +68,8 @@ def cmd_inspect(args):
     info = probe(args.clip)
     info["trailing_silence_sec"] = trailing_silence(args.clip, info["duration_sec"]) if info["has_audio"] else None
     info["ok"] = bool(info["width"] and info["has_audio"])
-    print(json.dumps(info, ensure_ascii=False, indent=2)); return 0
+    print(json.dumps(info, ensure_ascii=False, indent=2))
+    return 0 if info["ok"] else 1
 
 def frame_ppm(video, at, out, w=160):
     f,_ = ff()
@@ -97,12 +99,25 @@ def cmd_seam(args):
                       "out_image":args.out_image},ensure_ascii=False,indent=2)); return 0
 
 def cmd_concat(args):
-    f,_ = ff(); first = probe(args.clips[0]); w,h = first["width"], first["height"]
+    f,_ = ff(); infos = [probe(c) for c in args.clips]
+    first = infos[0]; w,h = first["width"], first["height"]
     fps = int(round(first["fps"])) or 24
+    fade = max(0, args.audio_fade_ms) / 1000.0
     inputs, filt = [], []
-    for i,c in enumerate(args.clips):
+    for i,(c,info) in enumerate(zip(args.clips, infos)):
         inputs += ["-i",str(c)]
-        filt.append(f"[{i}:v]scale={w}:{h},fps={fps},setsar=1[v{i}];[{i}:a]aresample=48000[a{i}]")
+        trim = args.trim_seam_still if i > 0 else 0.0
+        dur = max(0.1, info["duration_sec"] - trim)
+        vtrim = f"trim=start={trim},setpts=PTS-STARTPTS," if trim else ""
+        filt.append(f"[{i}:v]{vtrim}scale={w}:{h},fps={fps},setsar=1[v{i}]")
+        if info["has_audio"]:
+            atrim = f"atrim=start={trim},asetpts=PTS-STARTPTS," if trim else ""
+            afade = (f",afade=t=in:st=0:d={fade},afade=t=out:st={max(0.0,dur-fade):.3f}:d={fade}"
+                     if fade and len(args.clips) > 1 else "")
+            filt.append(f"[{i}:a]{atrim}aresample=48000{afade}[a{i}]")
+        else:
+            # No audio track: synthesize silence so concat does not fail.
+            filt.append(f"anullsrc=r=48000:cl=stereo,atrim=0:{dur:.3f},asetpts=PTS-STARTPTS[a{i}]")
     labels = "".join(f"[v{i}][a{i}]" for i in range(len(args.clips)))
     filt.append(f"{labels}concat=n={len(args.clips)}:v=1:a=1[v][a]")
     out = Path(args.output); out.parent.mkdir(parents=True, exist_ok=True)
